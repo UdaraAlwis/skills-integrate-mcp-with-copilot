@@ -6,6 +6,16 @@ A super simple FastAPI application that allows students to view and sign up for 
 
 - View all available extracurricular activities
 - Sign up for activities
+- Teacher-only registration and unregistration
+
+## Teacher login
+
+The development teacher account is configured in `src/teachers.json`.
+
+- Username: `admin`
+- Password: `changeme`
+
+Change this credential and set `ADMIN_SESSION_SECRET` before deploying.
 
 ## Getting Started
 

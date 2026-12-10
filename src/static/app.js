@@ -3,6 +3,94 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const signupContainer = document.getElementById("signup-container");
+  const adminButton = document.getElementById("admin-button");
+  const loginModal = document.getElementById("login-modal");
+  const loginForm = document.getElementById("login-form");
+  const loginCancel = document.getElementById("login-cancel");
+  const loginMessage = document.getElementById("login-message");
+  let isAdmin = false;
+
+  function updateAdminUI() {
+    signupContainer.classList.toggle("hidden", !isAdmin);
+    adminButton.textContent = isAdmin ? "Teacher Logout" : "Teacher Login";
+
+    document.querySelectorAll(".delete-btn").forEach((button) => {
+      button.classList.toggle("hidden", !isAdmin);
+    });
+  }
+
+  async function fetchAuthStatus() {
+    try {
+      const response = await fetch("/auth/status");
+      const status = await response.json();
+      isAdmin = status.authenticated;
+      updateAdminUI();
+    } catch (error) {
+      isAdmin = false;
+      updateAdminUI();
+      console.error("Failed to check teacher session", error);
+    }
+  }
+
+  adminButton.addEventListener("click", async () => {
+    if (isAdmin) {
+      await fetch("/auth/logout", { method: "POST" });
+      isAdmin = false;
+      updateAdminUI();
+      messageDiv.textContent = "Teacher logged out";
+      messageDiv.className = "success";
+      messageDiv.classList.remove("hidden");
+      return;
+    }
+
+    loginModal.classList.remove("hidden");
+  });
+
+  loginCancel.addEventListener("click", () => {
+    loginModal.classList.add("hidden");
+  });
+
+  loginModal.addEventListener("click", (event) => {
+    if (event.target === loginModal) {
+      loginModal.classList.add("hidden");
+    }
+  });
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    try {
+      const response = await fetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!response.ok) {
+        const result = await response.json();
+        loginMessage.textContent = result.detail || "Login failed";
+        loginMessage.className = "error";
+        loginMessage.classList.remove("hidden");
+        return;
+      }
+
+      isAdmin = true;
+      loginModal.classList.add("hidden");
+      loginForm.reset();
+      loginMessage.classList.add("hidden");
+      updateAdminUI();
+      fetchActivities();
+    } catch (error) {
+      loginMessage.textContent = "Login failed";
+      loginMessage.className = "error";
+      loginMessage.classList.remove("hidden");
+      console.error("Login failed", error);
+    }
+  });
 
   // Function to fetch activities from API
   async function fetchActivities() {
@@ -60,6 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".delete-btn").forEach((button) => {
         button.addEventListener("click", handleUnregister);
       });
+      updateAdminUI();
     } catch (error) {
       activitiesList.innerHTML =
         "<p>Failed to load activities. Please try again later.</p>";
@@ -156,5 +245,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Initialize app
+  fetchAuthStatus();
   fetchActivities();
 });
